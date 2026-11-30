@@ -303,12 +303,20 @@ test('the builder only links pronouns pronouns.page has', async ({ page }) => {
 
     await page.getByRole('checkbox', { name: 'she/her' }).check()
     await page.getByLabel('Custom pronouns').fill('ne/nem/nir/nirs/nemself')
+    // Snapshot before navigating: the practice page itself loads she/her.
+    let builderRequests: string[] = []
+    await page.route('**/practice/**', async (route) => {
+        builderRequests = [...requests]
+        await route.continue()
+    })
     await submit.click()
     await expect(page).toHaveURL(
         /\/practice\/Sam\?pronouns=she\+ne\/nem\/nir\/nirs\/nemself$/,
     )
     // Common sets are never looked up, and the name never goes to pronouns.page.
-    expect(requests.some((url) => url.endsWith('/pronouns/she'))).toBe(false)
+    expect(builderRequests.some((url) => url.endsWith('/pronouns/she'))).toBe(
+        false,
+    )
     expect(requests.some((url) => url.includes('Sam'))).toBe(false)
 })
 
