@@ -54,30 +54,39 @@ function heading(identity: Identity, person: Person | null): string {
     return pronouns ? `${name} uses ${pronouns}` : `${name} uses no pronouns`
 }
 
-/** Other names and every set besides the one this scene is about. */
+/** Other names and the sets the cheat sheet doesn't already list. */
 function alsoFine(identity: Identity, person: Person): string[] {
     const { preferred, accepted } = identity.names
     return [
         ...accepted.filter((n) => n !== preferred),
         ...identity.sets
             .filter((s) =>
-                s.kind === 'name' ? !!person.label : s.label !== person.label,
+                s.kind === 'name' ? !!person.label : s.opinion === 'meh',
             )
             .map(setLabel),
     ]
 }
 
 /**
- * Collapsed reference card: the five forms the current scene uses, with IPA.
- * Not graded. `show` swaps in another set (each scene may be about a
- * different one) without closing the card.
+ * Collapsed reference card: the five forms of every set the person uses,
+ * primary first, with IPA. Not graded. `show` marks the set the current scene
+ * is about without closing the card.
  */
 function formsBox(
     identity: Identity,
     person: Person,
 ): { box: HTMLElement; show: (person: Person) => void } {
-    const title = el('span')
-    const list = el('dl')
+    const { secondary, ...primary } = person
+    const everyone: Person[] = [primary, ...(secondary ?? [])]
+    const title = el(
+        'span',
+        {},
+        everyone.length > 1 ? 'Cheat sheet: all pronouns' : 'Cheat sheet',
+    )
+    const sections = everyone.map((who) => ({
+        who,
+        node: formsSection(who, everyone.length > 1),
+    }))
     const box = el(
         'details',
         { class: 'forms' },
@@ -85,48 +94,61 @@ function formsBox(
             'summary',
             {},
             title,
-            el('span', { class: 'forms-hint' }, 'Forms to use in this scene'),
+            el('span', { class: 'forms-hint' }, 'Forms to use'),
         ),
-        list,
+        ...sections.map((s) => s.node),
     )
-    function show(who: Person): void {
-        const forms = who.forms
-        const ipa = who.pronunciations ?? {}
-        const rows: Array<[string, string, string | undefined]> = [
-            ['Subject', forms.pronoun_subject, ipa.pronoun_subject],
-            ['Object', forms.pronoun_object, ipa.pronoun_object],
-            [
-                'Possessive',
-                forms.possessive_determiner,
-                ipa.possessive_determiner,
-            ],
-            [
-                'Possessive pronoun',
-                forms.possessive_pronoun,
-                ipa.possessive_pronoun,
-            ],
-            ['Reflexive', forms.reflexive, ipa.reflexive],
-        ]
-        title.textContent = who.label
-            ? `Cheat sheet: ${who.label}`
-            : 'Cheat sheet: name only'
-        list.replaceChildren()
-        for (const [term, form, sound] of rows) {
-            list.append(
-                el('dt', {}, term),
-                el('dd', {}, sound ? `${form} /${sound}/` : form),
-            )
-        }
-        const others = alsoFine(identity, who)
-        if (others.length) {
-            list.append(
+    const others = alsoFine(identity, primary)
+    if (others.length) {
+        box.append(
+            el(
+                'dl',
+                {},
                 el('dt', {}, 'Also fine'),
                 el('dd', {}, others.join(', ')),
-            )
+            ),
+        )
+    }
+    function show(current: Person): void {
+        for (const { who, node } of sections) {
+            const active = who.label === current.label
+            node.classList.toggle('current', active)
+            if (active) node.setAttribute('data-current', 'true')
+            else node.removeAttribute('data-current')
         }
     }
     show(person)
     return { box, show }
+}
+
+function formsSection(who: Person, labeled: boolean): HTMLElement {
+    const forms = who.forms
+    const ipa = who.pronunciations ?? {}
+    const rows: Array<[string, string, string | undefined]> = [
+        ['Subject', forms.pronoun_subject, ipa.pronoun_subject],
+        ['Object', forms.pronoun_object, ipa.pronoun_object],
+        ['Possessive', forms.possessive_determiner, ipa.possessive_determiner],
+        [
+            'Possessive pronoun',
+            forms.possessive_pronoun,
+            ipa.possessive_pronoun,
+        ],
+        ['Reflexive', forms.reflexive, ipa.reflexive],
+    ]
+    const list = el('dl')
+    for (const [term, form, sound] of rows) {
+        list.append(
+            el('dt', {}, term),
+            el('dd', {}, sound ? `${form} /${sound}/` : form),
+        )
+    }
+    const heading = who.label ?? 'Name only'
+    return el(
+        'section',
+        { class: 'forms-set' },
+        ...(labeled || !who.label ? [el('h3', {}, heading)] : []),
+        list,
+    )
 }
 
 function askMeNote(

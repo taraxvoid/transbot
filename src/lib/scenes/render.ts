@@ -57,10 +57,13 @@ function personFor(set: PronounSet, name: string | null): Person {
     }
 }
 
+/** Share of scenes about the primary set; secondaries split the rest. */
+export const PRIMARY_SHARE = 0.75
+
 /**
- * Who a scene is about. Each secondary set has a one in three chance (less
- * when there are more than two, so they stay equal to the primary at worst);
- * the primary set gets whatever is left.
+ * Who a scene is about. The primary set gets 75% of scenes and the secondary
+ * sets split the other 25% equally: xe/she is 75/25, xe/she/they is
+ * 75/12.5/12.5.
  */
 export function pickPerson(
     person: Person,
@@ -68,7 +71,7 @@ export function pickPerson(
 ): Person {
     const secondary = person.secondary ?? []
     if (!secondary.length) return person
-    const each = Math.min(1 / 3, 1 / (secondary.length + 1))
+    const each = (1 - PRIMARY_SHARE) / secondary.length
     // The first slices of [0, 1) go to the secondaries, the rest to primary.
     const slot = Math.floor(rng() / each)
     return secondary[slot] ?? person

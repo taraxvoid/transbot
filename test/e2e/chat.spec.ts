@@ -244,7 +244,7 @@ test('the thread can take keyboard focus to scroll', async ({ page }) => {
 test('the forms box lists the five forms with IPA', async ({ page }) => {
     await page.goto('/practice/Quillon?pronouns=xe')
     const box = page.locator('details.forms')
-    await expect(box.locator('summary')).toContainText('Cheat sheet: xe/xem')
+    await expect(box.locator('summary')).toContainText('Cheat sheet')
     await box.locator('summary').click()
     for (const [term, value] of [
         ['Subject', 'xe /zi/'],
@@ -266,21 +266,27 @@ test('the forms box lists what else is fine', async ({ page }) => {
     const box = page.locator('details.forms')
     await box.locator('summary').click()
     const also = box.locator('dt:text-is("Also fine") + dd')
-    for (const text of ['Sammy', 'she/her', 'they/them']) {
+    for (const text of ['Sammy', 'they/them']) {
         await expect(also).toContainText(text)
     }
 })
 
-test('the forms box follows the set a scene is about', async ({ page }) => {
+test("the forms box lists every set and marks the scene's", async ({
+    page,
+}) => {
     // A low roll lands on she/her, the card's first secondary set.
     await pinRoll(page, 0)
     await page.goto('/profile/testcard')
     const box = page.locator('details.forms')
-    await expect(box.locator('summary')).toContainText('Cheat sheet: she/her')
+    await expect(box.locator('summary')).toContainText('all pronouns')
     await box.locator('summary').click()
-    await expect(box.locator('dt:text-is("Subject") + dd')).toHaveText('she')
+    for (const label of ['xe/xem', 'she/her']) {
+        await expect(box.locator(`h3:text-is("${label}")`)).toBeVisible()
+    }
+    await expect(box.locator('section[data-current] h3')).toHaveText('she/her')
+    // they/them is a meh set, so it is only listed under Also fine.
     await expect(box.locator('dt:text-is("Also fine") + dd')).toContainText(
-        'xe/xem',
+        'they/them',
     )
 })
 
