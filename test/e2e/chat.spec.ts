@@ -266,7 +266,7 @@ test('the forms box lists what else is fine', async ({ page }) => {
     const box = page.locator('details.forms')
     await box.locator('summary').click()
     const also = box.locator('dt:text-is("Also fine") + dd')
-    for (const text of ['Sammy']) {
+    for (const text of ['Sammy', 'they/them']) {
         await expect(also).toContainText(text)
     }
 })
@@ -280,10 +280,14 @@ test("the forms box lists every set and marks the scene's", async ({
     const box = page.locator('details.forms')
     await expect(box.locator('summary')).toContainText('all pronouns')
     await box.locator('summary').click()
-    for (const label of ['xe/xem', 'she/her', 'they/them']) {
+    for (const label of ['xe/xem', 'she/her']) {
         await expect(box.locator(`h3:text-is("${label}")`)).toBeVisible()
     }
     await expect(box.locator('section[data-current] h3')).toHaveText('she/her')
+    // they/them is a meh set, so it is only listed under Also fine.
+    await expect(box.locator('dt:text-is("Also fine") + dd')).toContainText(
+        'they/them',
+    )
 })
 
 test('reduced motion still pauses on a static ellipsis before each bubble', async ({
