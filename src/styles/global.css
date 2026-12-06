@@ -630,3 +630,18 @@ main section:first-child > h1:first-child {
 .chat-intro + .chat-mount .chat {
     margin-top: 0.5rem;
 }
+
+.forms-set {
+    margin-top: 0.5rem;
+    padding-left: 0.5rem;
+    border-left: 3px solid transparent;
+}
+
+.forms-set[data-current] {
+    border-left-color: var(--accent);
+}
+
+.forms-set h3 {
+    margin: 0.5rem 0 0;
+    font-size: 1rem;
+}

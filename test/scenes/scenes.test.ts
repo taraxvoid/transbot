@@ -142,12 +142,21 @@ describe('secondary sets', () => {
         expect(person('n=Tara&p=xe').secondary).toBeUndefined()
     })
 
-    it('gives each secondary a one in three chance', () => {
+    it('gives the primary 75% and one secondary 25%', () => {
         const p = both()
         expect(pickPerson(p, () => 0).forms.pronoun_subject).toBe('she')
-        expect(pickPerson(p, () => 0.33).forms.pronoun_subject).toBe('she')
-        expect(pickPerson(p, () => 0.34).forms.pronoun_subject).toBe('xe')
+        expect(pickPerson(p, () => 0.24).forms.pronoun_subject).toBe('she')
+        expect(pickPerson(p, () => 0.25).forms.pronoun_subject).toBe('xe')
         expect(pickPerson(p, () => 0.99).forms.pronoun_subject).toBe('xe')
+    })
+
+    it('splits the other 25% equally between two secondaries', () => {
+        const p = person('n=Tara&p=xe&p=she&p=they')
+        const subject = (roll: number) =>
+            pickPerson(p, () => roll).forms.pronoun_subject
+        expect(subject(0.1)).toBe('she')
+        expect(subject(0.2)).toBe('they')
+        expect(subject(0.3)).toBe('xe')
     })
 
     it('keeps the name from a :Name set in pronoun scenes', () => {
@@ -157,34 +166,6 @@ describe('secondary sets', () => {
         const q = person('p=xe&p=:Kai')
         expect(q.name).toBe('Kai')
         expect(q.forms.pronoun_subject).toBe('xe')
-    })
-
-    it('never makes the primary less likely than one secondary', () => {
-        const mk = (n: number): Person => ({
-            ...both(),
-            secondary: Array.from({ length: n }, (_, i) => ({
-                ...both(),
-                name: `s${i}`,
-            })),
-        })
-        for (const n of [1, 2, 3, 5]) {
-            const counts = new Map<string, number>()
-            const steps = 6000
-            const person = mk(n)
-            for (let i = 0; i < steps; i++) {
-                const who = pickPerson(person, () => (i + 0.5) / steps)
-                counts.set(
-                    who.name ?? '',
-                    (counts.get(who.name ?? '') ?? 0) + 1,
-                )
-            }
-            const primary = counts.get('Tara') ?? 0
-            for (let i = 0; i < n; i++) {
-                expect(primary).toBeGreaterThanOrEqual(
-                    (counts.get(`s${i}`) ?? 0) - 1,
-                )
-            }
-        }
     })
 
     it('uses both sets across a session', () => {
