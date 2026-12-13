@@ -198,11 +198,9 @@ export function mountChat(
         }
         composeText.textContent = ''
         composeText.classList.add('typing-out')
-        const chars = Array.from(text)
-        const delays = composeDelays(text, rng)
-        for (let i = 0; i < chars.length; i++) {
-            await wait(delays[i])
-            composeText.textContent += chars[i]
+        for (const { char, delay } of composeDelays(text, rng)) {
+            await wait(delay)
+            composeText.textContent += char
         }
         composeText.classList.remove('typing-out')
     }

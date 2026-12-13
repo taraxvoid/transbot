@@ -11,7 +11,7 @@ import type { RenderedScene } from '../../src/lib/scenes/render'
 
 describe('composeDelays', () => {
     it('gives one pause per character, longer after a sentence or word', () => {
-        const delays = composeDelays('Hi. ok go', () => 0.5)
+        const delays = composeDelays('Hi. ok go', () => 0.5).map((s) => s.delay)
         expect(delays).toHaveLength(9)
         // "o" after ". " waits longer than "i" after "H".
         expect(delays[1]).toBe(50)
@@ -20,18 +20,22 @@ describe('composeDelays', () => {
     })
 
     it('adds the odd hitch', () => {
-        expect(composeDelays('ab', () => 0)[1]).toBe(210)
+        expect(composeDelays('ab', () => 0)[1]?.delay).toBe(210)
     })
 
     it('finishes a long line within COMPOSE_MAX', () => {
         const total = composeDelays('x'.repeat(400), () => 0.5).reduce(
-            (a, b) => a + b,
+            (sum, s) => sum + s.delay,
+            0,
         )
         expect(total).toBeLessThanOrEqual(COMPOSE_MAX + 400)
     })
 
     it('counts characters, not UTF-16 units', () => {
-        expect(composeDelays('ñ😀', () => 0.5)).toHaveLength(2)
+        expect(composeDelays('ñ😀', () => 0.5).map((s) => s.char)).toEqual([
+            'ñ',
+            '😀',
+        ])
     })
 })
 

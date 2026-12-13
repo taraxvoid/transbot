@@ -14,7 +14,7 @@ export function typingDelay(text: string): number {
 export const COMPOSE_MAX = 2400
 
 /**
- * Pause (ms) before each character of the visitor's line appears in the
+ * Each character of the visitor's line with the pause (ms) before it of the visitor's line appears in the
  * compose bar, like a person typing: 30 to 70 ms a key, longer after a word
  * or a comma and longer still after a sentence, plus the odd hitch. Scaled
  * down so a long line still finishes within COMPOSE_MAX.
@@ -22,7 +22,7 @@ export const COMPOSE_MAX = 2400
 export function composeDelays(
     text: string,
     rng: () => number = Math.random,
-): number[] {
+): Array<{ char: string; delay: number }> {
     const chars = Array.from(text)
     const delays = chars.map((_, i) => {
         const prev = chars[i - 1] ?? ''
@@ -36,7 +36,10 @@ export function composeDelays(
     })
     const total = delays.reduce((a, b) => a + b, 0)
     const scale = total > COMPOSE_MAX ? COMPOSE_MAX / total : 1
-    return delays.map((ms) => Math.round(ms * scale))
+    return chars.map((char, i) => ({
+        char,
+        delay: Math.round((delays.at(i) ?? 0) * scale),
+    }))
 }
 
 /** A visitor line waits for Send; friend lines carry their typing delay. */
