@@ -9,6 +9,10 @@ test('/profile/testcard teaches the card without private entries', async ({
         page.getByRole('heading', { name: /^Sam uses / }),
     ).toBeVisible()
     await expect(page.getByText('You can also ask Sam')).toBeVisible()
+    // The note qualifies the heading, so it comes right after it.
+    await expect(page.locator('h1 + .ask-me')).toHaveText(
+        'You can also ask Sam which pronouns to use.',
+    )
     const html = await page.content()
     for (const hidden of [
         'Oldname',

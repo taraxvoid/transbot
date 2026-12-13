@@ -32,8 +32,43 @@ const ogImage = new URL('/og.png', Astro.site ?? Astro.url).href
         {noindex && <meta name="robots" content="noindex" />}
     </head>
     <body>
-        <header class="site-header">
-            <a href="/" class="brand">transbot.net</a>
+        {/*
+          Sticky header that shrinks while scrolling down and comes back on
+          the way up (the pattern voidsite uses). Shrunk, the wordmark slides
+          away and the mark scrolls back to the top instead of going home.
+          JS off: a sticky header whose logo links home.
+
+          Shrinking never moves the page: the outer <header> keeps the
+          full-size height (min-block-size, set by the script), the bar
+          inside it shrinks, and the strip it leaves lets clicks through.
+        */}
+        <header class="site-header" data-site-header>
+            <div class="site-header-bar">
+                <nav aria-label="Main">
+                    <a class="brand" href="/" data-brand>
+                        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                            <defs>
+                                <clipPath id="brand-bubble">
+                                    <path d="M8 4h16a6 6 0 0 1 6 6v9a6 6 0 0 1-6 6h-9l-6 5v-5H8a6 6 0 0 1-6-6v-9a6 6 0 0 1 6-6z" />
+                                </clipPath>
+                            </defs>
+                            <g clip-path="url(#brand-bubble)">
+                                <rect class="stripe-blue" x="0" y="0" width="32" height="10" />
+                                <rect class="stripe-pink" x="0" y="10" width="32" height="5" />
+                                <rect class="stripe-white" x="0" y="15" width="32" height="5" />
+                                <rect class="stripe-pink" x="0" y="20" width="32" height="5" />
+                                <rect class="stripe-blue" x="0" y="25" width="32" height="7" />
+                            </g>
+                        </svg>
+                        <span class="brand-wordmark">
+                            <span class="brand-wordmark-inner" data-brand-wordmark>transbot.net</span>
+                        </span>
+                        <span class="visually-hidden" data-brand-top hidden>Back to top</span>
+                    </a>
+                    <span class="spacer"></span>
+                    <a class="header-link" href="/">Make a link</a>
+                </nav>
+            </div>
         </header>
         <main id="main">
             <slot />
@@ -46,4 +81,90 @@ const ogImage = new URL('/og.png', Astro.site ?? Astro.url).href
             </p>
         </footer>
     </body>
+    <script>
+        import {
+            INITIAL_HEADER_STATE,
+            isPlainPrimaryClick,
+            nextHeaderState,
+            scrollBehaviorFor,
+        } from '../lib/header'
+
+        const header = document.querySelector<HTMLElement>('[data-site-header]')
+        const bar = header?.querySelector<HTMLElement>('.site-header-bar')
+        const brand = header?.querySelector<HTMLAnchorElement>('[data-brand]')
+        const wordmark = brand?.querySelector('[data-brand-wordmark]')
+        const top = brand?.querySelector<HTMLElement>('[data-brand-top]')
+
+        if (header && bar && brand) {
+            const root = document.documentElement
+            const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+            let state = INITIAL_HEADER_STATE
+            let queued = false
+
+            // Keep the outer header at the full-size height, measured only
+            // once the bar has finished animating back to full size.
+            const reserveFullHeight = (): void => {
+                if (state.condensed) return
+                const running = bar.getAnimations({ subtree: true })
+                if (running.length > 0) {
+                    void Promise.allSettled(running.map((a) => a.finished)).then(
+                        reserveFullHeight,
+                    )
+                    return
+                }
+                header.style.minBlockSize = `${bar.getBoundingClientRect().height}px`
+            }
+
+            // Anchors and focused elements must not end up under the bar.
+            new ResizeObserver(() => {
+                root.style.setProperty(
+                    '--site-header-offset',
+                    `${bar.getBoundingClientRect().height}px`,
+                )
+                reserveFullHeight()
+            }).observe(bar)
+
+            const render = (): void => {
+                queued = false
+                const maxY = root.scrollHeight - window.innerHeight
+                const next = nextHeaderState(state, window.scrollY, maxY)
+                if (next.condensed === state.condensed) {
+                    state = next
+                    return
+                }
+                // Measure while the bar is still full size.
+                if (next.condensed) reserveFullHeight()
+                state = next
+                header.toggleAttribute('data-condensed', state.condensed)
+                // Shrunk, the link's name is "Back to top" (its text, not an
+                // aria-label, so the name and the text never disagree).
+                if (state.condensed) wordmark?.setAttribute('aria-hidden', 'true')
+                else wordmark?.removeAttribute('aria-hidden')
+                if (top) top.hidden = !state.condensed
+                if (!state.condensed) reserveFullHeight()
+            }
+
+            window.addEventListener(
+                'scroll',
+                () => {
+                    if (queued) return
+                    queued = true
+                    requestAnimationFrame(render)
+                },
+                { passive: true },
+            )
+            render()
+
+            // Shrunk, the mark goes back to the top of this page. Modified
+            // clicks (new tab and so on) still follow the link home.
+            brand.addEventListener('click', (event) => {
+                if (!state.condensed || !isPlainPrimaryClick(event)) return
+                event.preventDefault()
+                window.scrollTo({
+                    top: 0,
+                    behavior: scrollBehaviorFor(reducedMotion.matches),
+                })
+            })
+        }
+    </script>
 </html>

@@ -14,11 +14,10 @@ export function mountPractice(
     const name = identity.names.preferred
     const person = chatPerson(identity)
     // Near the top for everyone, creator or visitor, with the URL as is.
-    const children: Node[] = [
-        el('h1', {}, heading(identity, person)),
-        shareBar(window.location.href),
-    ]
+    // The ask-me note qualifies the heading, so it sits right under it.
+    const children: Node[] = [el('h1', {}, heading(identity, person))]
     if (identity.askMe) children.push(askMeNote(name, identity.askMe))
+    children.push(shareBar(window.location.href))
     if (person) children.push(formsBox(identity, person))
     const chat = person ? el('div', { class: 'chat-mount' }) : null
     if (chat) children.push(chat)
