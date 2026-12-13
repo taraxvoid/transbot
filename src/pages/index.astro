@@ -1,6 +1,7 @@
 ---
 import PronounPicker from '../components/PronounPicker.astro'
 import Layout from '../layouts/Layout.astro'
+import { PLACEHOLDER_NAMES } from '../lib/placeholder-names'
 ---
 
 <Layout title="transbot">
@@ -13,6 +14,7 @@ import Layout from '../layouts/Layout.astro'
             <input
                 id="b-name"
                 autocomplete="off"
+                placeholder={PLACEHOLDER_NAMES[0]}
                 required
                 aria-describedby="b-name-error"
             />

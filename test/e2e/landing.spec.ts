@@ -85,6 +85,21 @@ test('required fields are marked', async ({ page }) => {
     await expect(page.locator('.req').first()).toBeVisible()
 })
 
+test('the fields show example placeholders, not a hint', async ({ page }) => {
+    await page.addInitScript(() => {
+        Math.random = () => 0
+    })
+    await page.goto('/')
+    await expect(
+        page.getByRole('textbox', { name: 'Name', exact: true }),
+    ).toHaveAttribute('placeholder', 'Asher')
+    await expect(page.getByLabel('Custom pronouns')).toHaveAttribute(
+        'placeholder',
+        'ae/aer/aer/aers/aerself',
+    )
+    await expect(page.getByText('Type them however you like')).toHaveCount(0)
+})
+
 test('a found card redirects to its page with Copy link', async ({ page }) => {
     await page.goto('/')
     await page.getByLabel(USERNAME).fill('@testcard')
