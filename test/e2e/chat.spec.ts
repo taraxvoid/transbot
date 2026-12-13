@@ -17,7 +17,7 @@ function sendButton(page: Page): Locator {
 
 /** Presses Send on every turn until the scene's end button shows up. */
 async function playScene(page: Page): Promise<void> {
-    const done = page.getByRole('button', { name: /^(Next chat|Start over)$/ })
+    const done = page.getByRole('button', { name: /^(Next chat|Restart)$/ })
     const deadline = Date.now() + 15_000
     while (Date.now() < deadline) {
         if (await done.isVisible()) return
@@ -40,12 +40,12 @@ test('a scene plays by tapping Send', async ({ page }) => {
     const panel = chat(page)
     await expect(
         panel.getByRole('heading', {
-            name: 'Quillon sandwich payback',
+            name: "Payback for Quillon's sandwich",
         }),
     ).toBeVisible()
-    await expect(panel.getByText('TransChat', { exact: true })).toBeVisible()
+    await expect(panel.getByText('TransChat')).toHaveCount(0)
     await expect(
-        panel.getByRole('heading', { name: /^Topic: Quillon/ }),
+        panel.getByRole('heading', { name: /^Topic: Payback for Quillon/ }),
     ).toBeVisible()
     await expect(
         panel.getByText('I accidentally ate xyr sandwich the other day'),
@@ -69,7 +69,7 @@ test('a scene plays by tapping Send', async ({ page }) => {
     await expect(sendButton(page)).toHaveAccessibleName('Send')
 })
 
-test('Next chat runs through to the end and Start over restarts', async ({
+test('Next chat runs through to the end and Restart takes its place', async ({
     page,
 }) => {
     await page.goto('/practice/Quillon?pronouns=xe')
@@ -84,12 +84,17 @@ test('Next chat runs through to the end and Start over restarts', async ({
     await expect(
         page.getByText("That's it. You're ready to talk about Quillon."),
     ).toBeVisible()
-    const again = page.getByRole('button', { name: 'Start over' })
+    // Restart sits where Next chat was; there is no second button below.
+    await expect(page.getByRole('button', { name: 'Start over' })).toHaveCount(
+        0,
+    )
+    const again = sendButton(page)
+    await expect(again).toHaveAccessibleName('Restart')
     await expect(again).toBeFocused()
     await again.click()
     await expect(
         chat(page).getByRole('heading', {
-            name: 'Quillon sandwich payback',
+            name: "Payback for Quillon's sandwich",
         }),
     ).toBeVisible()
     await expect(sendButton(page)).toBeFocused()
@@ -109,8 +114,8 @@ test('the last chat offers to share this link or make your own', async ({
     }
     await playScene(page)
     await expect(box).toBeVisible()
-    // Start over keeps focus, so the box doesn't steal it.
-    await expect(page.getByRole('button', { name: 'Start over' })).toBeFocused()
+    // Restart keeps focus, so the box doesn't steal it.
+    await expect(page.getByRole('button', { name: 'Restart' })).toBeFocused()
     await expect(
         box.getByRole('link', { name: 'Make your own' }),
     ).toHaveAttribute('href', '/')
@@ -186,7 +191,7 @@ test('/profile/testcard renders the chat about Sam with xe', async ({
 test('/profile/testcard can chat about Sam with her secondary set', async ({
     page,
 }) => {
-    // A low roll lands on the first secondary set, she/her.
+    // A low roll lands every pronoun slot on the first secondary set, she/her.
     await pinRoll(page, 0)
     await page.goto('/profile/testcard')
     await expect(
@@ -244,7 +249,9 @@ test('the thread can take keyboard focus to scroll', async ({ page }) => {
 test('the forms box lists the five forms with IPA', async ({ page }) => {
     await page.goto('/practice/Quillon?pronouns=xe')
     const box = page.locator('details.forms')
-    await expect(box.locator('summary')).toContainText('Cheat sheet')
+    await expect(box.locator('summary')).toHaveText(
+        'View conjugations for xe/xem',
+    )
     await box.locator('summary').click()
     for (const [term, value] of [
         ['Subject', 'xe /zi/'],
@@ -271,19 +278,19 @@ test('the forms box lists what else is fine', async ({ page }) => {
     }
 })
 
-test("the forms box lists every set and marks the scene's", async ({
+test('the forms box lists every set under the mixed label', async ({
     page,
 }) => {
-    // A low roll lands on she/her, the card's first secondary set.
-    await pinRoll(page, 0)
     await page.goto('/profile/testcard')
     const box = page.locator('details.forms')
-    await expect(box.locator('summary')).toContainText('all pronouns')
+    // xe/xem then she/her: the first subject and the last object.
+    await expect(box.locator('summary')).toHaveText(
+        'View conjugations for xe/her',
+    )
     await box.locator('summary').click()
     for (const label of ['xe/xem', 'she/her']) {
         await expect(box.locator(`h3:text-is("${label}")`)).toBeVisible()
     }
-    await expect(box.locator('section[data-current] h3')).toHaveText('she/her')
     // they/them is a meh set, so it is only listed under Also fine.
     await expect(box.locator('dt:text-is("Also fine") + dd')).toContainText(
         'they/them',
@@ -312,5 +319,21 @@ test.describe('with motion', () => {
         await expect(chat(page).locator('.thread .them')).toHaveCount(0)
         await expect(chat(page).locator('.thread .them').first()).toBeVisible()
         await expect(sendButton(page)).toHaveClass(/pulse/, { timeout: 15_000 })
+    })
+
+    test('your line types out in the compose bar before Send wakes up', async ({
+        page,
+    }) => {
+        await page.goto('/practice/Quillon?pronouns=xe')
+        const compose = page.locator('#compose-text')
+        const full = 'Buy xem two just in case (so I can snag one)'
+        // Caught mid-word: some of the line is there, not all of it.
+        await expect(compose).toHaveClass(/typing-out/, { timeout: 15_000 })
+        const partial = await compose.textContent()
+        expect(full.startsWith(partial ?? '')).toBe(true)
+        expect(partial?.length ?? 0).toBeLessThan(full.length)
+        await expect(sendButton(page)).toHaveAttribute('aria-disabled', 'true')
+        await expect(compose).toHaveText(full)
+        await expect(sendButton(page)).toHaveAttribute('aria-disabled', 'false')
     })
 })

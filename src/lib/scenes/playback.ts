@@ -10,6 +10,35 @@ export function typingDelay(text: string): number {
     return Math.min(1800, Math.max(800, 600 + 25 * text.length))
 }
 
+/** The longest the compose bar takes to type a line, in ms. */
+export const COMPOSE_MAX = 2400
+
+/**
+ * Pause (ms) before each character of the visitor's line appears in the
+ * compose bar, like a person typing: 30 to 70 ms a key, longer after a word
+ * or a comma and longer still after a sentence, plus the odd hitch. Scaled
+ * down so a long line still finishes within COMPOSE_MAX.
+ */
+export function composeDelays(
+    text: string,
+    rng: () => number = Math.random,
+): number[] {
+    const chars = Array.from(text)
+    const delays = chars.map((_, i) => {
+        const prev = chars[i - 1] ?? ''
+        let ms = 30 + rng() * 40
+        if (/[.!?]/.test(prev)) ms += 220
+        else if (/[,;:)]/.test(prev)) ms += 140
+        else if (prev === ' ') ms += 40 + rng() * 60
+        // A hitch now and then: rethinking a word mid-thought.
+        if (rng() < 0.04) ms += 180 + rng() * 220
+        return ms
+    })
+    const total = delays.reduce((a, b) => a + b, 0)
+    const scale = total > COMPOSE_MAX ? COMPOSE_MAX / total : 1
+    return delays.map((ms) => Math.round(ms * scale))
+}
+
 /** A visitor line waits for Send; friend lines carry their typing delay. */
 export function stepsFor(scene: RenderedScene): Step[] {
     return scene.lines.map((line, i): Step => {

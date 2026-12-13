@@ -1,24 +1,39 @@
 import { describe, expect, it } from 'vitest'
 import {
+    COMPOSE_MAX,
+    composeDelays,
     endMessage,
     initial,
     stepsFor,
     typingDelay,
 } from '../../src/lib/scenes/playback'
 import type { RenderedScene } from '../../src/lib/scenes/render'
-import type { Person } from '../../src/lib/scenes/template'
 
-const PERSON: Person = {
-    name: null,
-    forms: {
-        pronoun_subject: 'xe',
-        pronoun_object: 'xem',
-        possessive_determiner: 'xyr',
-        possessive_pronoun: 'xyrs',
-        reflexive: 'xemself',
-    },
-    plural: false,
-}
+describe('composeDelays', () => {
+    it('gives one pause per character, longer after a sentence or word', () => {
+        const delays = composeDelays('Hi. ok go', () => 0.5)
+        expect(delays).toHaveLength(9)
+        // "o" after ". " waits longer than "i" after "H".
+        expect(delays[1]).toBe(50)
+        expect(delays[3]).toBe(270)
+        expect(delays[4]).toBeGreaterThan(delays[1])
+    })
+
+    it('adds the odd hitch', () => {
+        expect(composeDelays('ab', () => 0)[1]).toBe(210)
+    })
+
+    it('finishes a long line within COMPOSE_MAX', () => {
+        const total = composeDelays('x'.repeat(400), () => 0.5).reduce(
+            (a, b) => a + b,
+        )
+        expect(total).toBeLessThanOrEqual(COMPOSE_MAX + 400)
+    })
+
+    it('counts characters, not UTF-16 units', () => {
+        expect(composeDelays('ñ😀', () => 0.5)).toHaveLength(2)
+    })
+})
 
 describe('typingDelay', () => {
     it('clamps 600 + 25 per character to 800..1800', () => {
@@ -33,7 +48,6 @@ describe('stepsFor', () => {
         const scene: RenderedScene = {
             id: 's',
             group: 'G',
-            person: PERSON,
             lines: [
                 { from: 'a', sender: 'Alex', text: 'one' },
                 { from: 'a', sender: 'Alex', text: 'two' },
@@ -61,7 +75,6 @@ describe('stepsFor', () => {
         const scene: RenderedScene = {
             id: 's',
             group: 'G',
-            person: PERSON,
             lines: [{ from: 'a', sender: 'Alex', text: 'x'.repeat(20) }],
         }
         const [step] = stepsFor(scene)

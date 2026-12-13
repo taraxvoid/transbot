@@ -1,4 +1,5 @@
 import {
+    composeDelays,
     endMessage,
     initial,
     type Step,
@@ -15,9 +16,7 @@ import { el } from './dom'
 export type ChatOptions = {
     reduceMotion: boolean
     rng?: () => number
-    /** Called as each scene starts, with the set that scene is about. */
-    onScene?: (person: Person) => void
-    /** Shown under Start over once the last chat ends. */
+    /** Shown under the chat once the last one ends. */
     endExtra?: () => Node
 }
 
@@ -63,7 +62,7 @@ export function mountChat(
     person: Person,
     options: ChatOptions,
 ): void {
-    const { reduceMotion, rng = Math.random, endExtra, onScene } = options
+    const { reduceMotion, rng = Math.random, endExtra } = options
     const behavior: ScrollBehavior = reduceMotion ? 'auto' : 'smooth'
 
     const group = el('h2', { class: 'chat-group' })
@@ -85,15 +84,14 @@ export function mountChat(
         'aria-describedby': 'compose-text',
         'aria-disabled': 'true',
     })
-    send.append(sendIcon())
-    const icon = send.firstElementChild
+    const icon = sendIcon()
+    send.append(icon, 'Send')
     const panel = el(
         'section',
         { class: 'chat', 'aria-label': 'Group chat' },
         el(
             'header',
             { class: 'chat-header' },
-            el('p', { class: 'app-name' }, 'TransChat'),
             group,
             el('div', { class: 'member-row' }, avatars, members),
         ),
@@ -105,7 +103,7 @@ export function mountChat(
 
     // Set only while a turn waits for Send, so extra presses do nothing.
     let pendingSend: (() => void) | null = null
-    // Set only once a scene ends and the button has become Next chat.
+    // Set only once a scene ends and the button has become Next chat or Restart.
     let pendingNext: (() => void) | null = null
     send.addEventListener('click', () => {
         const next = pendingNext
@@ -120,12 +118,15 @@ export function mountChat(
         resolve()
     })
 
-    /** Turns the Send button into Next chat (label, look and click). */
-    function becomeNext(onNext: () => void): void {
+    /**
+     * Turns the Send button into Next chat, or Restart after the last scene
+     * (label, look and click), so the way on is always in the same spot.
+     */
+    function becomeNext(label: string, onNext: () => void): void {
         send.classList.add('next')
-        send.setAttribute('aria-label', 'Next chat')
+        send.setAttribute('aria-label', label)
         send.setAttribute('aria-disabled', 'false')
-        send.replaceChildren('Next chat')
+        send.replaceChildren(label)
         pendingNext = onNext
     }
 
@@ -135,7 +136,7 @@ export function mountChat(
         send.classList.remove('next')
         send.setAttribute('aria-label', 'Send')
         send.setAttribute('aria-disabled', 'true')
-        if (icon) send.replaceChildren(icon)
+        send.replaceChildren(icon, 'Send')
     }
 
     function show(item: HTMLElement): void {
@@ -185,8 +186,29 @@ export function mountChat(
         friendBubble(step.line, step.firstInRun)
     }
 
+    /**
+     * Fills the compose bar: at once with reduced motion, else typed out a
+     * character at a time. Screen readers get the line once, via the Send
+     * button's description, after it is all there.
+     */
+    async function compose(text: string): Promise<void> {
+        if (reduceMotion) {
+            composeText.textContent = text
+            return
+        }
+        composeText.textContent = ''
+        composeText.classList.add('typing-out')
+        const chars = Array.from(text)
+        const delays = composeDelays(text, rng)
+        for (let i = 0; i < chars.length; i++) {
+            await wait(delays[i])
+            composeText.textContent += chars[i]
+        }
+        composeText.classList.remove('typing-out')
+    }
+
     async function turn(line: RenderedLine): Promise<void> {
-        composeText.textContent = line.text
+        await compose(line.text)
         send.setAttribute('aria-disabled', 'false')
         if (!reduceMotion) send.classList.add('pulse')
         await new Promise<void>((resolve) => {
@@ -204,7 +226,6 @@ export function mountChat(
         const scene = session.at(index)
         if (!scene) return
         const friends = friendsIn(scene)
-        onScene?.(scene.person)
         group.replaceChildren(
             el('span', { class: 'topic-label' }, 'Topic: '),
             scene.group,
@@ -223,25 +244,23 @@ export function mountChat(
             else await turn(step.line)
         }
         if (index + 1 < session.length) {
-            becomeNext(() => {
+            becomeNext('Next chat', () => {
                 void play(index + 1)
                 send.focus()
             })
             send.focus()
             return
         }
-        const again = el('button', { type: 'button' }, 'Start over')
-        again.addEventListener('click', () => {
+        becomeNext('Restart', () => {
             session = renderSession(person, rng)
             void play(0)
             send.focus()
         })
         after.replaceChildren(
             el('p', { class: 'chat-end' }, endMessage(person.name)),
-            again,
         )
         if (endExtra) after.append(endExtra())
-        again.focus()
+        send.focus()
     }
 
     void play(0)
