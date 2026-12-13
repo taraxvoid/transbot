@@ -137,7 +137,7 @@ test('/asher redirects to the landing page with the name filled in', async ({
 }) => {
     const response = await request.get('/asher', { maxRedirects: 0 })
     expect(response.status()).toBe(302)
-    expect(response.headers().location).toBe('/?name=asher')
+    expect(response.headers().location).toBe('/?name=Asher')
 })
 
 test('/%C3%81sher keeps the name encoded', async ({ request }) => {

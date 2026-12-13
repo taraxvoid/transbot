@@ -379,6 +379,6 @@ test('editing during a pronouns.page check cancels the redirect', async ({
 
 test('/<name> fills the landing page name', async ({ page }) => {
     await page.goto('/asher')
-    await expect(page).toHaveURL(/\/\?name=asher$/)
-    await expect(page.getByLabel(/^Name/)).toHaveValue('asher')
+    await expect(page).toHaveURL(/\/\?name=Asher$/)
+    await expect(page.getByLabel(/^Name/)).toHaveValue('Asher')
 })

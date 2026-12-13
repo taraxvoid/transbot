@@ -17,6 +17,16 @@ export function isAutofillName(value: string): boolean {
 }
 
 /**
+ * A name typed into a URL, first letter capitalized (`asher` -> `Asher`).
+ * Only the first character changes, so `deShawn` keeps its inner capital,
+ * and a leading accented letter is handled whole (`ásher` -> `Ásher`).
+ */
+export function capitalizeName(name: string): string {
+    const [first = '', ...rest] = Array.from(name)
+    return first.toLocaleUpperCase() + rest.join('')
+}
+
+/**
  * `pronouns=she+they`: one param, sets joined with `+`, slashes and colons left
  * readable. `+` reads back as a space, and parsePronounInput splits on
  * whitespace and never returns a value with whitespace, `+`, `&` or `,` in

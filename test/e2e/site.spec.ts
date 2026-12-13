@@ -39,6 +39,11 @@ test.describe('site header', () => {
         const brand = header.locator('[data-brand]')
         await expect(brand).toHaveAttribute('href', '/')
         await expect(brand).toContainText('transbot.net')
+        // Only the logo for now: the profile entry lives in the post-submit
+        // flow, not the header.
+        await expect(
+            page.getByRole('navigation', { name: 'Main' }).getByRole('link'),
+        ).toHaveCount(1)
         await expect(header).not.toHaveAttribute('data-condensed')
 
         await page.mouse.wheel(0, 600)
@@ -51,14 +56,5 @@ test.describe('site header', () => {
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
         await expect(header).not.toHaveAttribute('data-condensed')
         await expect(page).toHaveURL(/\/profile\/testcard$/)
-    })
-
-    test('links to making a new link', async ({ page }) => {
-        await page.goto('/profile')
-        await expect(
-            page
-                .getByRole('navigation', { name: 'Main' })
-                .getByRole('link', { name: 'Make a link' }),
-        ).toHaveAttribute('href', '/')
     })
 })

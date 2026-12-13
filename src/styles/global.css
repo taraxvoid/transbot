@@ -88,10 +88,6 @@ main {
     padding: 0.625rem 1rem;
 }
 
-.site-header .spacer {
-    margin-inline-start: auto;
-}
-
 /* Keep anchor targets and focused elements clear of the bar. */
 :root {
     scroll-padding-top: var(--site-header-offset, 4rem);
@@ -146,13 +142,6 @@ main {
     min-inline-size: 0;
     overflow: hidden;
     white-space: nowrap;
-}
-
-.header-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    font-weight: 600;
 }
 
 .site-header[data-condensed] nav {
