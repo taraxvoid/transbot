@@ -49,7 +49,6 @@ body {
     color: var(--fg);
 }
 
-.site-header,
 main,
 .site-footer {
     max-width: 40rem;
@@ -62,10 +61,129 @@ main {
     overflow-wrap: anywhere;
 }
 
+/*
+ * Site header (src/layouts/Layout.astro), ported from voidsite. The <header>
+ * is sticky and keeps its full-size height; only the bar inside shrinks, so
+ * the page never moves. The leftover strip is see-through and click-through.
+ */
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.site-header-bar {
+    pointer-events: auto;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+}
+
+.site-header nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 0.625rem 1rem;
+}
+
+/* Keep anchor targets and focused elements clear of the bar. */
+:root {
+    scroll-padding-top: var(--site-header-offset, 4rem);
+}
+
+/* ...except the header's own controls, which are always in view: without
+   this, focusing one scrolls up to "reveal" it, which expands the header. */
+.site-header * {
+    scroll-margin-top: calc(-1 * var(--site-header-offset, 4rem));
+}
+
 .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
     font-weight: 700;
+    font-size: 1.125rem;
     color: var(--fg);
     text-decoration: none;
+}
+
+.brand-mark {
+    display: block;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    /* The wordmark slides away behind it. */
+    position: relative;
+    z-index: 1;
+}
+
+.brand-mark .stripe-blue {
+    fill: #5bcefa;
+}
+
+.brand-mark .stripe-pink {
+    fill: #f5a9b8;
+}
+
+.brand-mark .stripe-white {
+    fill: #ffffff;
+}
+
+/* A grid track collapses smoothly to zero width (1fr -> 0fr). */
+.brand-wordmark {
+    display: grid;
+    grid-template-columns: 1fr;
+}
+
+.brand-wordmark-inner {
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.site-header[data-condensed] nav {
+    padding-block: 0.125rem;
+}
+
+.site-header[data-condensed] .brand {
+    gap: 0;
+}
+
+.site-header[data-condensed] .brand-mark {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.site-header[data-condensed] .brand-wordmark {
+    grid-template-columns: 0fr;
+    opacity: 0;
+    translate: -1rem 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .site-header nav {
+        transition: padding 0.2s ease-out;
+    }
+
+    .site-header .brand {
+        transition: gap 0.2s ease-out;
+    }
+
+    .site-header .brand-mark {
+        transition:
+            width 0.2s ease-out,
+            height 0.2s ease-out;
+    }
+
+    .site-header .brand-wordmark {
+        transition:
+            grid-template-columns 0.2s ease-out,
+            opacity 0.15s,
+            translate 0.2s ease-out;
+    }
 }
 
 a {
@@ -321,15 +439,6 @@ label.pick:has(input:checked) {
     background: var(--chat-bar);
 }
 
-.app-name {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
 .chat-group {
     margin: 0;
     font-size: 1.125rem;
@@ -491,17 +600,41 @@ label.pick:has(input:checked) {
     overflow-wrap: anywhere;
 }
 
+/* A caret while the visitor's line types itself out. */
+.compose-text.typing-out::after {
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-left: 1px;
+    vertical-align: text-bottom;
+    background: currentColor;
+    animation: caret 1s steps(1) infinite;
+}
+
+@keyframes caret {
+    50% {
+        opacity: 0;
+    }
+}
+
+/* One fixed size for Send, Next chat and Restart, so it never jumps. */
 .send {
-    display: grid;
-    place-items: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
     flex: none;
-    width: 44px;
+    width: 7.5rem;
     height: 44px;
-    padding: 0;
+    padding: 0 0.75rem;
     border: 0;
-    border-radius: 50%;
+    border-radius: 1.375rem;
     background: var(--bubble-me);
     color: var(--bubble-me-text);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 .send svg {
@@ -517,14 +650,6 @@ label.pick:has(input:checked) {
 .send[aria-disabled="true"] {
     opacity: 0.4;
     cursor: default;
-}
-
-.send.next {
-    width: auto;
-    padding: 0 1rem;
-    border-radius: 1.375rem;
-    font: inherit;
-    font-weight: 600;
 }
 
 .send.pulse {
@@ -564,27 +689,57 @@ label.pick:has(input:checked) {
 
 .forms {
     margin-top: 1rem;
-    padding: 0.5rem 0.75rem;
     border: 1px solid var(--border);
     border-radius: 0.5rem;
     background: var(--field);
+    overflow: hidden;
 }
 
+/* A tinted bar, so the title reads apart from the forms under it. */
 .forms summary {
     cursor: pointer;
     font-weight: 600;
     min-height: 44px;
+    padding: 0.5rem 0.75rem;
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    column-gap: 0.75rem;
+    gap: 0.5rem;
     overflow-wrap: anywhere;
+    list-style: none;
+    background: color-mix(in srgb, var(--accent) 14%, var(--field));
 }
 
-.forms-hint {
-    font-weight: 400;
-    font-size: 0.875rem;
-    color: var(--muted);
+.forms summary::-webkit-details-marker {
+    display: none;
+}
+
+.forms summary::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.15s;
+}
+
+.forms[open] summary::before {
+    transform: rotate(45deg);
+}
+
+.forms[open] summary {
+    border-bottom: 1px solid var(--border);
+}
+
+.forms-body {
+    padding: 0.25rem 0.75rem 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .forms summary::before {
+        transition: none;
+    }
 }
 
 .forms dl {
@@ -609,12 +764,8 @@ label.pick:has(input:checked) {
 }
 
 /* Tighten the gap between the site header and the page's first heading. */
-.site-header {
-    padding-bottom: 0;
-}
-
 main {
-    padding-top: 0;
+    padding-top: 1rem;
 }
 
 main h1:first-child,
@@ -633,12 +784,6 @@ main section:first-child > h1:first-child {
 
 .forms-set {
     margin-top: 0.5rem;
-    padding-left: 0.5rem;
-    border-left: 3px solid transparent;
-}
-
-.forms-set[data-current] {
-    border-left-color: var(--accent);
 }
 
 .forms-set h3 {

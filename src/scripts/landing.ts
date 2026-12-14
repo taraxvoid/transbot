@@ -1,4 +1,10 @@
-import { cardLink, normalizeUsername, practiceLink } from '../lib/links'
+import {
+    capitalizeName,
+    cardLink,
+    normalizeUsername,
+    practiceLink,
+} from '../lib/links'
+import { placeholderName } from '../lib/placeholder-names'
 import { getPronouns } from '../lib/pronouns/client'
 import { summarize } from '../lib/pronouns/identity'
 import { needsLookup } from '../lib/pronouns/parse'
@@ -27,9 +33,14 @@ const pronounsFieldset = byId('b-pronouns')
 const pronounsError = byId('b-pronouns-error')
 const builderStatus = byId('builder-status')
 
+// A different example name each visit; the server renders the first one.
+builderName.placeholder = placeholderName()
+
 // /<name> redirects to /?name=<name>: fill the builder's name from it.
 const nameParam = new URLSearchParams(window.location.search).get('name')
-if (nameParam?.trim()) builderName.value = nameParam.trim().slice(0, 64)
+if (nameParam?.trim()) {
+    builderName.value = capitalizeName(nameParam.trim().slice(0, 64))
+}
 
 const CHECKING = 'Checking pronouns.page...'
 

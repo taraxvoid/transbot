@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+    capitalizeName,
     cardLink,
     entriesFromPracticePath,
     isAutofillName,
@@ -168,5 +169,18 @@ describe('isAutofillName', () => {
 
     it.each(['', 'favicon.ico', 'a'.repeat(65)])('refuses %j', (name) => {
         expect(isAutofillName(name)).toBe(false)
+    })
+})
+
+describe('capitalizeName', () => {
+    it.each([
+        ['asher', 'Asher'],
+        ['Tara', 'Tara'],
+        ['deShawn', 'DeShawn'],
+        ['ásher', 'Ásher'],
+        ['sam lee', 'Sam lee'],
+        ['', ''],
+    ])('%j -> %j', (name, expected) => {
+        expect(capitalizeName(name)).toBe(expected)
     })
 })

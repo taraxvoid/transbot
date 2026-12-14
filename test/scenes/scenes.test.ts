@@ -168,6 +168,44 @@ describe('secondary sets', () => {
         expect(q.forms.pronoun_subject).toBe('xe')
     })
 
+    it('mixes sets within one scene, slot by slot', () => {
+        let mixed = 0
+        for (let seed = 1; seed < 20; seed++) {
+            for (const scene of renderSession(both(), seeded(seed))) {
+                const text = scene.lines.map((l) => l.text).join(' ')
+                if (
+                    /\bx(e|em|yr)\b/i.test(text) &&
+                    /\bher\b|\bshe\b/i.test(text)
+                )
+                    mixed++
+            }
+        }
+        expect(mixed).toBeGreaterThan(0)
+    })
+
+    it('rolls each slot on its own', () => {
+        const rolls = [0.99, 0, 0.99]
+        const pick = () => pickPerson(both(), () => rolls.shift() ?? 0.99)
+        expect(
+            fill(
+                '{pronoun_subject} met {pronoun_object} at {possessive_determiner} place',
+                both(),
+                pick,
+            ),
+        ).toBe('Xe met her at xyr place')
+    })
+
+    it('agrees a verb pair with the subject picked next to it', () => {
+        const p = person('n=Sam&p=xe&p=they')
+        const as = (subject: 'xe' | 'they') => () =>
+            subject === 'xe' ? p : (p.secondary?.[0] ?? p)
+        expect(fill(AGREEMENT, p, as('they'))).toBe('Which place do they like?')
+        expect(fill(AGREEMENT, p, as('xe'))).toBe('Which place does xe like?')
+        expect(fill('{pronoun_subject} {has|have} it', p, as('they'))).toBe(
+            'They have it',
+        )
+    })
+
     it('uses both sets across a session', () => {
         const used = new Set<string>()
         for (let seed = 1; seed < 20; seed++) {
@@ -238,6 +276,19 @@ describe('renderScene', () => {
             },
         ])
         expect(scene.lines.find((l) => l.from === 'me')?.sender).toBe('You')
+        expect(scene.group).toBe("Payback for Tara's sandwich")
+    })
+
+    it('puts the subject form first in the moving scene', () => {
+        const moving = SCENES.find((s) => s.id === 'moving')
+        if (!moving) throw new Error('no moving scene')
+        const scene = renderScene(moving, person('n=Tara&p=she'), [
+            'Alex',
+            'Priya',
+        ])
+        expect(scene.lines.find((l) => l.from === 'me')?.text).toBe(
+            "She can't carry the couch by herself",
+        )
     })
 
     it('fills templates in the group title', () => {
@@ -312,6 +363,19 @@ describe('scene data', () => {
             expect(line.text).not.toMatch(/[—←-⇿]/)
             // Verb pairs only agree with the pronoun, never with {name}.
             expect(line.text).not.toMatch(/\{name\}\s+\{[^{}]*\|/)
+            // Verb pairs are {singular|plural}: "{does|do}", "{loves|love}".
+            for (const slot of slotsIn(line.text)) {
+                const [singular] = slot.split('|')
+                if (slot.includes('|')) expect(singular).toMatch(/s$/)
+            }
+            // "xyrs spot": a possessive pronoun stands alone, never before
+            // a noun. Use {possessive_determiner} there.
+            expect(line.text).not.toMatch(/\{possessive_pronoun\}\s+\w/)
+            // "Her can't carry": an object or reflexive never starts a
+            // sentence.
+            expect(line.text).not.toMatch(
+                /(^|[.!?]\s+)\{(pronoun_object|reflexive)\}/,
+            )
         })
     }
 })

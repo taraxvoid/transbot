@@ -32,34 +32,69 @@ function isFormKey(key: string): key is FormKey {
     return (FORM_KEYS as readonly string[]).includes(key)
 }
 
-function resolveSlot(slot: string, person: Person): string {
-    if (slot === 'name') return person.name ?? NO_NAME
-    if (isFormKey(slot)) return person.forms[slot]
-    const pair = slot.split('|')
-    if (pair.length === 2 && pair[0] && pair[1]) {
-        return person.plural ? pair[1] : pair[0]
-    }
-    throw new Error(`Unknown template slot {${slot}}`)
-}
-
 /** The slots a template uses, in order, without braces. */
 export function slotsIn(template: string): string[] {
     return [...template.matchAll(SLOT)].map((m) => m[1])
 }
 
+/** Picks the set for one pronoun slot. Defaults to the person's primary set. */
+export type SetPicker = () => Person
+
 /**
  * Fills `{name}`, the five form keys and `{singular|plural}` verb pairs.
- * A slot at the start of a sentence is capitalized.
+ * Each form slot asks `pick` for a set, so a person with several sets can get
+ * a different one at every slot. A verb pair agrees with the subject right
+ * after it ("{does|do} {pronoun_subject}"), else the last subject before it,
+ * else the primary set. A slot at the start of a sentence is capitalized.
  */
-export function fill(template: string, person: Person): string {
+export function fill(
+    template: string,
+    person: Person,
+    pick: SetPicker = () => person,
+): string {
+    const matches = [...template.matchAll(SLOT)]
+    // First pass: choose a set for every form slot, so a verb pair can look
+    // ahead to the subject it goes with.
+    const chosen = matches.map((m) => (isFormKey(m[1]) ? pick() : null))
+    const values = matches.map((m, i) => {
+        const slot = m[1]
+        if (slot === 'name') return person.name ?? NO_NAME
+        const set = chosen[i]
+        if (set && isFormKey(slot)) return set.forms[slot]
+        const pair = slot.split('|')
+        if (pair.length === 2 && pair[0] && pair[1]) {
+            return agreeWith(matches, chosen, i, template, person).plural
+                ? pair[1]
+                : pair[0]
+        }
+        throw new Error(`Unknown template slot {${slot}}`)
+    })
     let out = ''
     let last = 0
-    for (const match of template.matchAll(SLOT)) {
+    matches.forEach((match, i) => {
         const start = match.index ?? 0
         out += template.slice(last, start)
-        const value = resolveSlot(match[1], person)
-        out += SENTENCE_START.test(out) ? capitalize(value) : value
+        out += SENTENCE_START.test(out) ? capitalize(values[i]) : values[i]
         last = start + match[0].length
-    }
+    })
     return out + template.slice(last)
+}
+
+function agreeWith(
+    matches: RegExpMatchArray[],
+    chosen: Array<Person | null>,
+    i: number,
+    template: string,
+    person: Person,
+): Person {
+    const next = matches[i + 1]
+    if (next?.[1] === 'pronoun_subject') {
+        const end = (matches[i].index ?? 0) + matches[i][0].length
+        const between = template.slice(end, next.index ?? 0)
+        if (/^\s*$/.test(between)) return chosen[i + 1] ?? person
+    }
+    for (let j = i - 1; j >= 0; j--) {
+        if (matches[j][1] === 'pronoun_subject') return chosen[j] ?? person
+    }
+    return person
 }

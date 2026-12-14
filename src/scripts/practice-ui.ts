@@ -14,13 +14,11 @@ export function mountPractice(
     const name = identity.names.preferred
     const person = chatPerson(identity)
     // Near the top for everyone, creator or visitor, with the URL as is.
-    const children: Node[] = [
-        el('h1', {}, heading(identity, person)),
-        shareBar(window.location.href),
-    ]
+    // The ask-me note qualifies the heading, so it sits right under it.
+    const children: Node[] = [el('h1', {}, heading(identity, person))]
     if (identity.askMe) children.push(askMeNote(name, identity.askMe))
-    const forms = person ? formsBox(identity, person) : null
-    if (forms) children.push(forms.box)
+    children.push(shareBar(window.location.href))
+    if (person) children.push(formsBox(identity, person))
     const chat = person ? el('div', { class: 'chat-mount' }) : null
     if (chat) children.push(chat)
     root.replaceChildren(...children)
@@ -29,7 +27,6 @@ export function mountPractice(
             reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)')
                 .matches,
             rng,
-            onScene: forms?.show,
             // The URL the visitor is already on, as is.
             endExtra: () => endShare(window.location.href),
         })
@@ -68,39 +65,39 @@ function alsoFine(identity: Identity, person: Person): string[] {
 }
 
 /**
- * Collapsed reference card: the five forms of every set the person uses,
- * primary first, with IPA. Not graded. `show` marks the set the current scene
- * is about without closing the card.
+ * "xe/her": every set's subject but the last, then the last set's object, the
+ * way people write mixed pronouns. One set is just its label.
  */
-function formsBox(
-    identity: Identity,
-    person: Person,
-): { box: HTMLElement; show: (person: Person) => void } {
+export function mixedLabel(everyone: Person[]): string {
+    const [only] = everyone
+    if (everyone.length === 1) return only.label ?? only.name ?? 'the name'
+    const last = everyone[everyone.length - 1]
+    return [
+        ...everyone.slice(0, -1).map((p) => p.forms.pronoun_subject),
+        last.forms.pronoun_object,
+    ].join('/')
+}
+
+/**
+ * Collapsed reference card: the five forms of every set the person uses,
+ * primary first, with IPA. Not graded.
+ */
+function formsBox(identity: Identity, person: Person): HTMLElement {
     const { secondary, ...primary } = person
     const everyone: Person[] = [primary, ...(secondary ?? [])]
-    const title = el(
-        'span',
-        {},
-        everyone.length > 1 ? 'Cheat sheet: all pronouns' : 'Cheat sheet',
-    )
-    const sections = everyone.map((who) => ({
-        who,
-        node: formsSection(who, everyone.length > 1),
-    }))
     const box = el(
         'details',
         { class: 'forms' },
+        el('summary', {}, `View conjugations for ${mixedLabel(everyone)}`),
         el(
-            'summary',
-            {},
-            title,
-            el('span', { class: 'forms-hint' }, 'Forms to use'),
+            'div',
+            { class: 'forms-body' },
+            ...everyone.map((who) => formsSection(who, everyone.length > 1)),
         ),
-        ...sections.map((s) => s.node),
     )
     const others = alsoFine(identity, primary)
     if (others.length) {
-        box.append(
+        box.lastElementChild?.append(
             el(
                 'dl',
                 {},
@@ -109,16 +106,7 @@ function formsBox(
             ),
         )
     }
-    function show(current: Person): void {
-        for (const { who, node } of sections) {
-            const active = who.label === current.label
-            node.classList.toggle('current', active)
-            if (active) node.setAttribute('data-current', 'true')
-            else node.removeAttribute('data-current')
-        }
-    }
-    show(person)
-    return { box, show }
+    return box
 }
 
 function formsSection(who: Person, labeled: boolean): HTMLElement {

@@ -6,8 +6,10 @@ export type Scene = { id: string; group: string; lines: Line[] }
  * - No "is" contraction right after a slot ("xe is", not "xe's"): "they's"
  *   and "Tara's" (for "Tara is") break. A possessive "{name}'s" is fine,
  *   including the "our friend's" fallback.
- * - Verb pairs like {is|are} only agree with {pronoun_subject}. After {name}
- *   use a plain singular verb.
+ * - Verb pairs are {singular|plural}, like {is|are}, and only agree with
+ *   {pronoun_subject}. After {name} use a plain singular verb.
+ * - No sentence starts with {pronoun_object} or {reflexive}: "Her can't
+ *   carry" reads wrong. The subject is {pronoun_subject} or {name}.
  * - No third-person pronouns outside slots, so the only ones on screen are
  *   the person's.
  * - Nothing that reads as a fact about the real person.
@@ -17,7 +19,7 @@ export type Scene = { id: string; group: string; lines: Line[] }
 export const SCENES: readonly Scene[] = [
     {
         id: 'lunch',
-        group: '{name} sandwich payback',
+        group: "Payback for {name}'s sandwich",
         lines: [
             {
                 from: 'a',
@@ -51,7 +53,7 @@ export const SCENES: readonly Scene[] = [
         lines: [
             {
                 from: 'a',
-                text: "I forgot {name}'s bday was last week - what {do|does} {pronoun_subject} want?",
+                text: "I forgot {name}'s bday was last week - what {does|do} {pronoun_subject} want?",
             },
             {
                 from: 'b',
@@ -93,7 +95,7 @@ export const SCENES: readonly Scene[] = [
             },
             {
                 from: 'b',
-                text: "I'll hold {possessive_pronoun} spot near the stage !!",
+                text: "I'll hold {possessive_determiner} spot near the stage !!",
             },
             {
                 from: 'a',
@@ -101,7 +103,7 @@ export const SCENES: readonly Scene[] = [
             },
             {
                 from: 'a',
-                text: '{pronoun_subject} {love|loves} to plaster band logos on {reflexive}',
+                text: '{pronoun_subject} {loves|love} to plaster band logos on {reflexive}',
             },
         ],
     },
@@ -119,7 +121,7 @@ export const SCENES: readonly Scene[] = [
             },
             {
                 from: 'me',
-                text: "{pronoun_object} can't carry the couch by {reflexive}",
+                text: "{pronoun_subject} can't carry the couch by {reflexive}",
             },
             {
                 from: 'a',

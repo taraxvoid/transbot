@@ -13,8 +13,6 @@ export type RenderedScene = {
     id: string
     group: string
     lines: RenderedLine[]
-    /** The set this scene is about, so the UI can show its forms. */
-    person: Person
 }
 
 /**
@@ -61,9 +59,10 @@ function personFor(set: PronounSet, name: string | null): Person {
 export const PRIMARY_SHARE = 0.75
 
 /**
- * Who a scene is about. The primary set gets 75% of scenes and the secondary
- * sets split the other 25% equally: xe/she is 75/25, xe/she/they is
- * 75/12.5/12.5.
+ * Which set one pronoun slot uses. The primary set gets 75% of slots and the
+ * secondary sets split the other 25% equally: xe/she is 75/25, xe/she/they is
+ * 75/12.5/12.5. Rolled per slot, so a scene mixes sets the way a person who
+ * uses several sets hears them.
  */
 export function pickPerson(
     person: Person,
@@ -81,18 +80,26 @@ export function renderScene(
     scene: Scene,
     person: Person,
     friends: [string, string],
+    rng: () => number = Math.random,
 ): RenderedScene {
     const senders = { a: friends[0], b: friends[1], me: 'You' }
+    const pick = () => pickPerson(person, rng)
     return {
         id: scene.id,
-        group: fill(scene.group, person),
-        person,
+        group: fill(scene.group, person, pick),
         lines: scene.lines.map((line) => ({
             from: line.from,
             sender: senders[line.from],
-            text: fill(line.text, person),
+            text: fill(line.text, person, pick),
         })),
     }
+}
+
+/** Every set's subject form; for name sets like :Kai that is the name. */
+function subjects(person: Person): string[] {
+    return [person, ...(person.secondary ?? [])].map(
+        (p) => p.forms.pronoun_subject,
+    )
 }
 
 /** Every scene in order, each with its own pair of friends. */
@@ -100,13 +107,12 @@ export function renderSession(
     person: Person,
     rng: () => number = Math.random,
 ): RenderedScene[] {
-    return SCENES.map((scene) => {
-        const who = pickPerson(person, rng)
-        return renderScene(
+    return SCENES.map((scene) =>
+        renderScene(
             scene,
-            who,
-            // The subject form is the name for name sets like :Kai.
-            pickFriends([who.name, who.forms.pronoun_subject], rng),
-        )
-    })
+            person,
+            pickFriends([person.name, ...subjects(person)], rng),
+            rng,
+        ),
+    )
 }
