@@ -112,7 +112,7 @@ function copyButton(
         Promise.resolve()
             .then(() => navigator.clipboard.writeText(url))
             .then(() => {
-                button.textContent = 'Copied'
+                button.textContent = 'Copied!'
                 status.textContent = 'Link copied'
             })
             .catch(failed)

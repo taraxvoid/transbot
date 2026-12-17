@@ -133,7 +133,7 @@ test('the last chat offers to share this link or make your own', async ({
     if (browserName === 'chromium') {
         await context.grantPermissions(['clipboard-read', 'clipboard-write'])
         await box.getByRole('button', { name: 'Copy link' }).click()
-        await expect(box.getByRole('button', { name: 'Copied' })).toBeVisible()
+        await expect(box.getByRole('button', { name: 'Copied!' })).toBeVisible()
         // The URL the visitor is on, unchanged.
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
             page.url(),
