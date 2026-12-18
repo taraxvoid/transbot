@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
     COMPOSE_MAX,
     composeDelays,
-    endMessage,
     initial,
     stepsFor,
     typingDelay,
@@ -90,14 +89,5 @@ describe('initial', () => {
     it('takes the first letter, uppercased, accents included', () => {
         expect(initial('alex')).toBe('A')
         expect(initial('Ömer')).toBe('Ö')
-    })
-})
-
-describe('endMessage', () => {
-    it('names the person, or leaves the name out', () => {
-        expect(endMessage('Tara')).toBe(
-            "That's it. You're ready to talk about Tara.",
-        )
-        expect(endMessage(null)).toBe("That's it. You're ready.")
     })
 })

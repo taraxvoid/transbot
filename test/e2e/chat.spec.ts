@@ -81,9 +81,8 @@ test('Next chat runs through to the end and Restart takes its place', async ({
         await expect(sendButton(page)).toBeFocused()
     }
     await playScene(page)
-    await expect(
-        page.getByText("That's it. You're ready to talk about Quillon."),
-    ).toBeVisible()
+    await expect(sendButton(page)).toHaveAccessibleName('Restart')
+    await expect(page.getByText(/You're ready/)).toHaveCount(0)
     // Restart sits where Next chat was; there is no second button below.
     await expect(page.getByRole('button', { name: 'Start over' })).toHaveCount(
         0,
