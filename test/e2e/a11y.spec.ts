@@ -32,7 +32,11 @@ test('/ has no axe violations with errors shown', async ({ page }) => {
         .getByRole('form', { name: 'Or use your pronouns.page profile' })
         .getByRole('button', { name: 'Submit' })
         .click()
-    await expect(page.getByText('Enter your name.')).toBeVisible()
+    await expect(
+        page.getByText(
+            'Pick at least one, or type them under Custom pronouns.',
+        ),
+    ).toBeVisible()
     await expectNoViolations(page)
 })
 
