@@ -1,6 +1,5 @@
 import {
     composeDelays,
-    endMessage,
     initial,
     type Step,
     stepsFor,
@@ -254,10 +253,7 @@ export function mountChat(
             void play(0)
             send.focus()
         })
-        after.replaceChildren(
-            el('p', { class: 'chat-end' }, endMessage(person.name)),
-        )
-        if (endExtra) after.append(endExtra())
+        if (endExtra) after.replaceChildren(endExtra())
         send.focus()
     }
 

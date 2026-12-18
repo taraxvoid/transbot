@@ -682,11 +682,6 @@ label.pick:has(input:checked) {
     margin-top: 1rem;
 }
 
-.chat-end {
-    margin: 0;
-    flex-basis: 100%;
-}
-
 .forms {
     margin-top: 1rem;
     border: 1px solid var(--border);
