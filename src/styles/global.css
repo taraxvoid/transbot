@@ -232,6 +232,21 @@ button.secondary {
     color: var(--accent);
 }
 
+button.icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    padding: 0.5rem;
+}
+
+/* The builder's name field with its reroll button on the right. */
+.name-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: stretch;
+}
+
 :is(a, button, input, textarea):focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 2px;

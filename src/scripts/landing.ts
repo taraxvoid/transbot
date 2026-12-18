@@ -27,14 +27,28 @@ const username = byId<HTMLInputElement>('username')
 const cardResult = byId('card-result')
 const builder = byId<HTMLFormElement>('builder')
 const builderName = byId<HTMLInputElement>('b-name')
-const nameError = byId('b-name-error')
+const nameReroll = byId<HTMLButtonElement>('b-name-reroll')
 const builderPicker = pronounPicker('b')
 const pronounsFieldset = byId('b-pronouns')
 const pronounsError = byId('b-pronouns-error')
 const builderStatus = byId('builder-status')
 
 // A different example name each visit; the server renders the first one.
+// Left empty, the name field submits this example name.
 builderName.placeholder = placeholderName()
+
+nameReroll.addEventListener('click', () => {
+    const current = builderName.placeholder
+    let next = placeholderName()
+    // Always a different name, so each click visibly changes it.
+    while (next === current) next = placeholderName()
+    builderName.placeholder = next
+    // A typed name hid the example; clear it so the new one shows and is used.
+    if (builderName.value) {
+        builderName.value = ''
+        builderEdited()
+    }
+})
 
 // /<name> redirects to /?name=<name>: fill the builder's name from it.
 const nameParam = new URLSearchParams(window.location.search).get('name')
@@ -162,8 +176,8 @@ async function submitBuilder(run: number): Promise<void> {
     builderStatus.textContent = ''
     // The first one is the one practiced.
     const pronouns = builderPicker.values()
-    const nameMissing = !builderName.value.trim()
-    setError(builderName, nameError, nameMissing ? 'Enter your name.' : '')
+    // An empty name field uses the example name it shows.
+    const name = builderName.value.trim() || builderName.placeholder
     setError(
         pronounsFieldset,
         pronounsError,
@@ -171,19 +185,11 @@ async function submitBuilder(run: number): Promise<void> {
             ? ''
             : 'Pick at least one, or type them under Custom pronouns.',
     )
-    if (nameMissing) {
-        builderName.focus()
-        return
-    }
     if (!pronouns.length) {
         pronounsFieldset.querySelector<HTMLInputElement>('input')?.focus()
         return
     }
-    const link = practiceLink(
-        builderName.value,
-        pronouns,
-        window.location.origin,
-    )
+    const link = practiceLink(name, pronouns, window.location.origin)
     if (!link) return
     // A link is only made for pronouns pronouns.page has: no guessing.
     const toCheck = pronouns.filter(needsLookup)
@@ -235,10 +241,7 @@ function builderEdited(): void {
     if (builderStatus.textContent === CHECKING) builderStatus.textContent = ''
 }
 
-builderName.addEventListener('input', () => {
-    builderEdited()
-    if (builderName.value.trim()) setError(builderName, nameError, '')
-})
+builderName.addEventListener('input', builderEdited)
 builderPicker.onChange(() => {
     builderEdited()
     if (builderPicker.values().length) {

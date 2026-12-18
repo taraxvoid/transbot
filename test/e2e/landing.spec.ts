@@ -75,9 +75,10 @@ function builderForm(page: Page) {
 
 test('required fields are marked', async ({ page }) => {
     await page.goto('/')
+    // An empty name falls back to the example name, so it isn't required.
     await expect(
         page.getByRole('textbox', { name: 'Name', exact: true }),
-    ).toHaveAttribute('required', '')
+    ).not.toHaveAttribute('required')
     await expect(page.getByLabel(USERNAME)).toHaveAttribute('required', '')
     await expect(
         page.getByRole('group', { name: 'Pronouns (required)' }),
@@ -190,6 +191,41 @@ test('the form redirects to a working practice link with Copy link', async ({
     ).toContain('share-bar')
 })
 
+test('an empty name submits the example name', async ({ page }) => {
+    await page.addInitScript(() => {
+        Math.random = () => 0
+    })
+    await mockPronounsPage(page)
+    await page.goto('/')
+    await page.getByRole('checkbox', { name: 'xe/xem' }).check()
+    await builderForm(page).getByRole('button', { name: 'Submit' }).click()
+    await expect(page).toHaveURL(/\/practice\/Asher\?pronouns=xe$/)
+})
+
+test('the reroll button picks another example name', async ({ page }) => {
+    await mockPronounsPage(page)
+    await page.goto('/')
+    const name = page.getByRole('textbox', { name: 'Name', exact: true })
+    const reroll = page.getByRole('button', { name: 'Another example name' })
+    const first = await name.getAttribute('placeholder')
+    await reroll.click()
+    const second = await name.getAttribute('placeholder')
+    expect(second).toBeTruthy()
+    expect(second).not.toBe(first)
+    // A typed name is cleared so the new example shows and is used.
+    await name.fill('Sam')
+    await reroll.click()
+    await expect(name).toHaveValue('')
+    const third = await name.getAttribute('placeholder')
+    await page.getByRole('checkbox', { name: 'xe/xem' }).check()
+    await builderForm(page).getByRole('button', { name: 'Submit' }).click()
+    await expect(page).toHaveURL(
+        new RegExp(
+            `/practice/${encodeURIComponent(third ?? '')}\\?pronouns=xe$`,
+        ),
+    )
+})
+
 test('a practice link opened fresh offers to share it', async ({ page }) => {
     await mockPronounsPage(page)
     await page.goto('/practice/Sam?pronouns=xe')
@@ -255,24 +291,17 @@ test('Share shows only where the browser can share', async ({ page }) => {
     )
 })
 
-test('submitting with nothing filled in marks both fields', async ({
-    page,
-}) => {
+test('submitting with no pronouns marks that field', async ({ page }) => {
     await page.goto('/')
     await builderForm(page).getByRole('button', { name: 'Submit' }).click()
-    await expect(page.getByText('Enter your name.')).toBeVisible()
     await expect(
         page.getByText(
             'Pick at least one, or type them under Custom pronouns.',
         ),
     ).toBeVisible()
-    await expect(
-        page.getByRole('textbox', { name: 'Name', exact: true }),
-    ).toBeFocused()
+    await expect(page.getByRole('checkbox').first()).toBeFocused()
     await expect(page).toHaveURL(/\/$/)
-    // Fixing a field clears its message.
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Sam')
-    await expect(page.getByText('Enter your name.')).toBeHidden()
+    // Fixing the field clears its message.
     await page.getByRole('checkbox', { name: 'she/her' }).check()
     await expect(
         page.getByText(
