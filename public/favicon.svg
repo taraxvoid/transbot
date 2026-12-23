@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <title>transbot</title>
+    <style>
+        .bubble { fill: #6b3fa0 }
+        @media (prefers-color-scheme: dark) { .bubble { fill: #8a5cc4 } }
+    </style>
+    <path class="bubble" d="M16 4H48A16 16 0 0 1 64 20V36A16 16 0 0 1 48 52H28L12 64V52A16 16 0 0 1 0 36V20A16 16 0 0 1 16 4Z"/>
+    <circle cx="14" cy="28" r="8" fill="#5bcefa"/>
+    <circle cx="32" cy="28" r="8" fill="#fff"/>
+    <circle cx="50" cy="28" r="8" fill="#f5a9b8"/>
+</svg>

@@ -4,6 +4,7 @@
     --fg: #1d1b26;
     --muted: #57536a;
     --accent: #6b3fa0;
+    --logo: #6b3fa0;
     --ok: #1f6b45;
     --soft: #8a4b00;
     --danger: #b3261e;
@@ -27,6 +28,7 @@
         --fg: #eeeaf6;
         --muted: #b3adc6;
         --accent: #c9a7f2;
+        --logo: #8a5cc4;
         --ok: #7fd6a6;
         --soft: #f0b36a;
         --danger: #ff8f85;
@@ -120,16 +122,16 @@ main {
     z-index: 1;
 }
 
-.brand-mark .stripe-blue {
-    fill: #5bcefa;
+.brand-bubble {
+    fill: var(--logo);
 }
 
-.brand-mark .stripe-pink {
-    fill: #f5a9b8;
-}
-
-.brand-mark .stripe-white {
-    fill: #ffffff;
+.brand-letters {
+    display: block;
+    height: 1.375rem;
+    /* Centers the letters on the bubble, not on its tail. */
+    margin-bottom: 0.1875rem;
+    fill: currentColor;
 }
 
 /* A grid track collapses smoothly to zero width (1fr -> 0fr). */

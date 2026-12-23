@@ -16,6 +16,9 @@ const ogImage = new URL('/og.png', Astro.site ?? Astro.url).href
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
         <meta name="description" content={description} />
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="referrer" content="no-referrer" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="transbot.net" />
@@ -46,31 +49,21 @@ const ogImage = new URL('/og.png', Astro.site ?? Astro.url).href
             <div class="site-header-bar">
                 <nav aria-label="Main">
                     <a class="brand" href="/" data-brand>
-                        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                            <defs>
-                                <!-- The bubble body: the trans flag, five equal stripes. -->
-                                <clipPath id="brand-bubble"><rect x="1" y="1" width="30" height="20" rx="6" /></clipPath>
-                                <!-- The tail: the rainbow flag, tucked under the body. -->
-                                <clipPath id="brand-tail"><path d="M5 18h15L3 31z" /></clipPath>
-                            </defs>
-                            <g clip-path="url(#brand-tail)">
-                                <rect x="0" y="18.00" width="32" height="4.72" fill="#e40303" />
-                                <rect x="0" y="22.67" width="32" height="1.72" fill="#ff8c00" />
-                                <rect x="0" y="24.33" width="32" height="1.72" fill="#ffed00" />
-                                <rect x="0" y="26.00" width="32" height="1.72" fill="#008026" />
-                                <rect x="0" y="27.67" width="32" height="1.72" fill="#004dff" />
-                                <rect x="0" y="29.33" width="32" height="1.72" fill="#750787" />
-                            </g>
-                            <g clip-path="url(#brand-bubble)">
-                                <rect class="stripe-blue" x="0" y="1" width="32" height="4" />
-                                <rect class="stripe-pink" x="0" y="5" width="32" height="4" />
-                                <rect class="stripe-white" x="0" y="9" width="32" height="4" />
-                                <rect class="stripe-pink" x="0" y="13" width="32" height="4" />
-                                <rect class="stripe-blue" x="0" y="17" width="32" height="4" />
-                            </g>
+                        <!-- A typing indicator: the dots are the trans flag's colors. -->
+                        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                            <path class="brand-bubble" d="M20 8H44A18 18 0 0 1 62 26V30A18 18 0 0 1 44 48H28L13 59V46.6A18 18 0 0 1 2 30V26A18 18 0 0 1 20 8Z" />
+                            <circle cx="17" cy="28" r="6" fill="#5bcefa" />
+                            <circle cx="32" cy="28" r="6" fill="#ffffff" />
+                            <circle cx="47" cy="28" r="6" fill="#f5a9b8" />
                         </svg>
                         <span class="brand-wordmark">
-                            <span class="brand-wordmark-inner" data-brand-wordmark>transbot.net</span>
+                            <span class="brand-wordmark-inner" data-brand-wordmark>
+                                <!-- "transbot" set in Gabarito Bold (OFL), as outlines so no font loads. -->
+                                <svg class="brand-letters" viewBox="0 3.0 185.1 36.8" aria-hidden="true" focusable="false">
+                                    <path d="M13.53 38.42Q9.48 38.42 7.17 36.4Q4.85 34.39 4.85 29.84V13.84L4.77 13.54L6.26 7.67H12.15V28.24Q12.15 29.95 12.95 30.68Q13.74 31.41 15.04 31.41Q15.81 31.41 16.47 31.28Q17.14 31.15 17.61 31V37.84Q16.73 38.12 15.76 38.27Q14.78 38.42 13.53 38.42ZM1.05 20.27V13.54H17.61V20.27ZM27.37 13.54 29.25 20.31V38H21.95V13.54ZM27.65 24.35 26.4 23.8V18.14L26.87 17.56Q27.46 16.69 28.59 15.6Q29.72 14.52 31.23 13.73Q32.74 12.93 34.35 12.93Q35.16 12.93 35.8 13.04Q36.45 13.16 36.83 13.41V20.04H35.19Q31.99 20.04 30.17 21.08Q28.35 22.12 27.65 24.35ZM47.26 38.67Q44.61 38.67 42.59 37.64Q40.57 36.61 39.45 34.75Q38.33 32.89 38.33 30.44Q38.33 27.86 39.53 26.03Q40.73 24.2 42.77 23.2Q44.8 22.2 47.32 22.2Q50.93 22.2 53.2 23.84Q55.47 25.49 56.2 28.61L53.03 28.04V22.33Q53.03 20.98 52.08 19.98Q51.13 18.98 49.05 18.98Q47.68 18.98 45.95 19.32Q44.21 19.65 42.33 20.57L40.2 15.33Q42.4 14.24 44.92 13.59Q47.45 12.93 50.09 12.93Q53.5 12.93 55.79 14.15Q58.08 15.37 59.22 17.55Q60.36 19.73 60.36 22.64V38H54.38L52.93 33.27L56.2 32.26Q55.39 35.27 53.14 36.97Q50.9 38.67 47.26 38.67ZM49.52 33.43Q51.13 33.43 52.11 32.6Q53.09 31.77 53.09 30.44Q53.09 29.07 52.11 28.26Q51.13 27.44 49.52 27.44Q47.86 27.44 46.9 28.26Q45.93 29.07 45.93 30.44Q45.93 31.77 46.9 32.6Q47.86 33.43 49.52 33.43ZM79.73 12.93Q82.22 12.93 83.76 13.78Q85.3 14.62 86.12 16.06Q86.93 17.49 87.22 19.31Q87.5 21.13 87.5 23.08V38H80.2V23.51Q80.2 21.42 79.45 20.75Q78.7 20.07 77.44 20.07Q76.38 20.07 75.26 20.48Q74.13 20.89 73.1 21.64Q72.07 22.38 71.23 23.36L69.95 19.65H72V38H64.7V13.54H70.12L71.6 18.38L69.1 18.19Q70.39 16.73 72.05 15.55Q73.71 14.36 75.66 13.65Q77.61 12.93 79.73 12.93ZM100.79 38.73Q97.87 38.73 95.3 37.58Q92.72 36.44 90.61 33.63L94.75 29.65Q96.44 31.41 98 32.17Q99.56 32.92 101.39 32.92Q102.48 32.92 103.15 32.44Q103.83 31.95 103.83 31.24Q103.83 30.66 103.43 30.25Q103.04 29.83 101.95 29.44Q100.85 29.04 98.76 28.51Q94.88 27.53 93.01 25.73Q91.15 23.92 91.15 20.83Q91.15 18.63 92.29 16.81Q93.43 14.99 95.59 13.89Q97.74 12.79 100.68 12.79Q104.21 12.79 106.65 14.12Q109.09 15.45 110.68 17.34L106.18 21.22Q105.11 20.2 103.56 19.5Q102.01 18.79 100.05 18.79Q99 18.79 98.24 19.21Q97.49 19.62 97.49 20.39Q97.49 21.13 98.4 21.64Q99.3 22.14 101.99 22.8Q106.53 23.88 108.52 25.74Q110.51 27.6 110.51 30.71Q110.51 33.11 109.24 34.92Q107.98 36.74 105.79 37.73Q103.6 38.73 100.79 38.73ZM127.45 38.61Q124.26 38.61 121.87 37.04Q119.47 35.47 118.13 32.58Q116.78 29.69 116.78 25.75Q116.78 21.61 118.1 18.75Q119.42 15.88 121.8 14.41Q124.17 12.93 127.39 12.93Q130.7 12.93 133.26 14.56Q135.81 16.19 137.25 19.09Q138.7 21.98 138.7 25.75Q138.7 29.49 137.27 32.41Q135.84 35.33 133.31 36.97Q130.79 38.61 127.45 38.61ZM113.9 38V3.95H121.2V20.34H120.73V31.77H121.2L119.35 38ZM126.07 31.73Q128.32 31.73 129.79 30.06Q131.27 28.39 131.27 25.75Q131.27 23.14 129.79 21.46Q128.32 19.79 126.07 19.79Q123.85 19.79 122.34 21.46Q120.84 23.14 120.84 25.77Q120.84 28.41 122.34 30.07Q123.85 31.73 126.07 31.73ZM153.37 38.61Q149.57 38.61 146.67 36.98Q143.77 35.35 142.15 32.46Q140.53 29.56 140.53 25.81Q140.53 22 142.15 19.11Q143.77 16.21 146.67 14.57Q149.57 12.93 153.37 12.93Q157.21 12.93 160.11 14.57Q163.01 16.21 164.63 19.11Q166.25 22 166.25 25.81Q166.25 29.56 164.63 32.46Q163.01 35.35 160.11 36.98Q157.21 38.61 153.37 38.61ZM153.37 31.51Q155.79 31.51 157.32 29.92Q158.85 28.33 158.85 25.78Q158.85 23.18 157.32 21.59Q155.79 20 153.37 20Q150.99 20 149.47 21.58Q147.96 23.16 147.96 25.75Q147.96 28.33 149.47 29.92Q150.99 31.51 153.37 31.51ZM180.48 38.42Q176.43 38.42 174.12 36.4Q171.8 34.39 171.8 29.84V13.84L171.72 13.54L173.21 7.67H179.1V28.24Q179.1 29.95 179.9 30.68Q180.69 31.41 181.99 31.41Q182.76 31.41 183.42 31.28Q184.09 31.15 184.56 31V37.84Q183.68 38.12 182.71 38.27Q181.73 38.42 180.48 38.42ZM168 20.27V13.54H184.56V20.27Z" />
+                                </svg>
+                                <span class="visually-hidden">transbot</span>
+                            </span>
                         </span>
                         <span class="visually-hidden" data-brand-top hidden>Back to top</span>
                     </a>

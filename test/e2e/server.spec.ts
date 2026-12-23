@@ -151,7 +151,7 @@ test('alias lookup is case-insensitive and unknown names 404', async ({
     const hit = await request.get('/TARA', { maxRedirects: 0 })
     expect(hit.status()).toBe(302)
     expect(hit.headers().location).toBe('/profile/taraxvoid')
-    const miss = await request.get('/apple-touch-icon.png')
+    const miss = await request.get('/missing-icon.png')
     expect(miss.status()).toBe(404)
     expect(await miss.text()).toContain('Page not found')
 })
