@@ -10,7 +10,7 @@ export function isValidUsername(value: string): boolean {
 
 /**
  * Names `/<name>` may autofill on the landing page. Anything with a dot is
- * refused so stray requests for files (`/apple-touch-icon.png`) still 404.
+ * refused so stray requests for files (`/missing-icon.png`) still 404.
  */
 export function isAutofillName(value: string): boolean {
     return value.length > 0 && value.length <= 64 && !value.includes('.')

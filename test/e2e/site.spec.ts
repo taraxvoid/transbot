@@ -38,7 +38,7 @@ test.describe('site header', () => {
         const header = page.locator('[data-site-header]')
         const brand = header.locator('[data-brand]')
         await expect(brand).toHaveAttribute('href', '/')
-        await expect(brand).toContainText('transbot.net')
+        await expect(brand).toHaveAccessibleName('transbot')
         // Only the logo for now: the profile entry lives in the post-submit
         // flow, not the header.
         await expect(
