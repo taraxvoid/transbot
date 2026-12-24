@@ -33,10 +33,8 @@ const pronounsFieldset = byId('b-pronouns')
 const pronounsError = byId('b-pronouns-error')
 const builderStatus = byId('builder-status')
 
-// A different example name each visit; the server renders the first one.
-// Left empty, the name field submits this example name.
-builderName.placeholder = placeholderName()
-
+// An inline script in index.astro picks the first example name, before the
+// first paint. Left empty, the name field submits the example name.
 nameReroll.addEventListener('click', () => {
     const current = builderName.placeholder
     let next = placeholderName()

@@ -40,6 +40,12 @@ import { PLACEHOLDER_NAMES } from '../lib/placeholder-names'
                     </svg>
                 </button>
             </div>
+            <!-- A different example name each visit. Inline, so it is picked
+            before the first paint and the name never visibly changes. -->
+            <script is:inline define:vars={{ names: PLACEHOLDER_NAMES }}>
+                document.getElementById('b-name').placeholder =
+                    names[Math.floor(Math.random() * names.length)]
+            </script>
             <PronounPicker
                 prefix="b"
                 legend="Pronouns"
