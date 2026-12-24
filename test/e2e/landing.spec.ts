@@ -101,6 +101,19 @@ test('the fields show example placeholders, not a hint', async ({ page }) => {
     await expect(page.getByText('Type them however you like')).toHaveCount(0)
 })
 
+test('the example name is picked without waiting for the page script', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        Math.random = () => 0.999
+    })
+    await page.route('**/_astro/*.js', (route) => route.abort())
+    await page.goto('/')
+    await expect(
+        page.getByRole('textbox', { name: 'Name', exact: true }),
+    ).toHaveAttribute('placeholder', 'Silas')
+})
+
 test('a found card redirects to its page with Copy link', async ({ page }) => {
     await page.goto('/')
     await page.getByLabel(USERNAME).fill('@testcard')
