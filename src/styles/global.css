@@ -249,6 +249,19 @@ button.icon {
     align-items: stretch;
 }
 
+/* Left empty, the field submits its example name, so that name reads as a
+   chosen value and not as a faint placeholder. */
+#b-name:placeholder-shown {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--field));
+}
+
+#b-name::placeholder {
+    color: var(--accent);
+    font-weight: 600;
+    opacity: 1;
+}
+
 :is(a, button, input, textarea):focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
