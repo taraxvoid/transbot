@@ -13,10 +13,11 @@ permissions:
   pull-requests: read
 
 # A close event cancels any older run of the same PR, so a run still validating
-# can't recreate the preview after the close run deleted it. Pushes to main
-# queue, never cancel.
+# can't recreate the preview after the close run deleted it. Every other run
+# gets a group of its own, so a prod deploy waiting on its review doesn't hold
+# up CI on main; the deploy job queues in its own group.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -69,9 +70,9 @@ jobs:
     if: github.event_name == 'push'
     environment: prod
     runs-on: ubuntu-latest
-    # No job-level concurrency: it would share the workflow-level group on
-    # push (same key) and deadlock. The workflow-level group already queues
-    # pushes to main without cancelling.
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
     steps:
       - id: env
         uses: taraxvoid/voidflow/actions/branch-env-map@6debbf253b3514375d712af47d1007546bd7b79a # v1.5.0
